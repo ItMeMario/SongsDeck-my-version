@@ -1,6 +1,7 @@
 local Cron = require("External/Cron")
 local GameSession = require("External/GameSession")
 local BlackwallUpload = require("BlackwallUpload")
+local CustomMusic = require("CustomMusic")
 
 local MOD_NAME = "Songbird's Deck"
 
@@ -978,6 +979,7 @@ end
 
 local function triggerBlackwallOverdrive()
   overdriveOccuring = true
+  CustomMusic.SetDownlinkActive(true, "downlink_start")
   Cron.After(2.5, function()
     slowTime(TIME_SCALE)
   end, true)
@@ -986,6 +988,7 @@ end
 
 local function endBlackwallOverdrive()
   overdriveOccuring = false
+  CustomMusic.SetDownlinkActive(false, "downlink_end")
   local currentPlayer = Game.GetPlayer()
   playSound(currentPlayer, "scene_lowpass_state_set_off")
   playSound(currentPlayer, "q303_blackwall_amb_stop")
@@ -1472,6 +1475,9 @@ local defaults = {
   blackwallEntityDespawn = true,
   blackwallEntityDespawnTime = 30.0,
   revengeType = 2,
+  customMusicEnabled = true,
+  customMusicVolume = 1.0,
+  savedMusicVolumeBackup = -1,
 }
 local settings = {
   debug = defaults.debug,
@@ -1491,6 +1497,9 @@ local settings = {
   blackwallEntityDespawn = defaults.blackwallEntityDespawn,
   blackwallEntityDespawnTime = defaults.blackwallEntityDespawnTime,
   revengeType = defaults.revengeType,
+  customMusicEnabled = defaults.customMusicEnabled,
+  customMusicVolume = defaults.customMusicVolume,
+  savedMusicVolumeBackup = defaults.savedMusicVolumeBackup,
 }
 
 local configPath = "config.json"
@@ -1541,6 +1550,11 @@ local function applySettings()
   BLACKWALL_ENTITY_DESPAWN = settings.blackwallEntityDespawn
   BLACKWALL_ENTITY_DESPAWN_TIME = settings.blackwallEntityDespawnTime
   REVENGE_TYPE = settings.revengeType
+  CustomMusic.Configure({
+    enabled = settings.customMusicEnabled,
+    volume = settings.customMusicVolume,
+    logFn = log,
+  })
 end
 local function setupNativeSettings()
   nativeSettings = GetMod("nativeSettings")
@@ -1554,12 +1568,38 @@ local revengeTypeOptions = {[1] = "Never", [2] = "Always", [3] = "During Downlin
   -- Tab path must start with /
   nativeSettings.addTab("/songsdeck", MOD_NAME)
   nativeSettings.addSubcategory("/songsdeck/general", "Visuals")
+  nativeSettings.addSubcategory("/songsdeck/music", "Custom Music")
   nativeSettings.addSubcategory("/songsdeck/gameplay", "Gameplay")
   nativeSettings.addSubcategory("/songsdeck/vehicle", "Vehicle")
   nativeSettings.addSubcategory("/songsdeck/perPulseDrain", "Per Pulse Drain")
   nativeSettings.addSubcategory("/songsdeck/cyberwareex", "CyberwareEX")
   nativeSettings.addSubcategory("/songsdeck/darkFuture", "Dark Future")
   nativeSettings.addSubcategory("/songsdeck/debug", "Debug")
+  settingsWidgets.customMusicEnabled = nativeSettings.addSwitch(
+    "/songsdeck/music",
+    "Custom Music Enabled",
+    "Play custom track during Blackwall Downlink and Overclock (temporarily muting vanilla game music without overlap).",
+    settings.customMusicEnabled,
+    defaults.customMusicEnabled,
+    function(value)
+      settings.customMusicEnabled = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.customMusicVolume = nativeSettings.addRangeFloat(
+    "/songsdeck/music",
+    "Custom Music Volume",
+    "Playback volume multiplier for the custom Downlink/Overclock track.",
+    0.1, 2.0, 0.1, "%.1f",
+    settings.customMusicVolume,
+    defaults.customMusicVolume,
+    function(value)
+      settings.customMusicVolume = value
+      applySettings()
+      saveSettings()
+    end
+  )
   settingsWidgets.revengeType = nativeSettings.addSelectorString(
     "/songsdeck/gameplay",
     "Revenge Type",
@@ -2143,16 +2183,60 @@ end)
 
 local scanTimer = nil
 
+local function hasSongsDeckForOverclock()
+  if isDeckEquipped then return true end
+  local ok, found = pcall(function()
+    local player = Game.GetPlayer()
+    if not isDefined(player) then return false end
+    local eq = player:GetEquipmentSystem()
+    if not eq then return false end
+    for slot = 0, 2 do
+      local item = eq:GetItemInEquipSlot(player, gamedataEquipmentArea.SystemReplacementCW, slot)
+      if item then
+        local rec = TweakDB:GetRecord(item:GetTDBID())
+        if rec then
+          for _, tag in ipairs(rec:Tags()) do
+            if Game.NameToString(tag) == "BlackwallInterface" then
+              return true
+            end
+          end
+        end
+      end
+    end
+    return false
+  end)
+  if ok and found then
+    isDeckEquipped = true
+    return true
+  end
+  return false
+end
+
 registerForEvent("onInit", function()
   print("[Songbird's Deck] Loaded!")
+  CustomMusic.Configure({
+    logFn = log,
+    persistBackupFn = function(vol)
+      settings.savedMusicVolumeBackup = vol
+      saveSettings()
+    end,
+  })
   loadSettings()
   applySettings()
   setupNativeSettings()
+  CustomMusic.RecoverVanillaMusicVolume(settings.savedMusicVolumeBackup)
 
-  GameSession.OnStart(function() 
+  GameSession.OnStart(function()
+    CustomMusic.RecoverVanillaMusicVolume(settings.savedMusicVolumeBackup)
+    CustomMusic.Reset("session_start")
     isDeckEquipped = checkSongsDeckEquipped()
     log("GameSession Start ==========================================================")
     log("isDeckEquipped: " .. tostring(isDeckEquipped))
+    CustomMusic.SyncInitialOverclockState(hasSongsDeckForOverclock)
+  end)
+
+  GameSession.OnEnd(function()
+    CustomMusic.Reset("session_end")
   end)
 
   ObserveBefore("PlayerPuppet", "OnDeath", function()
@@ -2162,6 +2246,15 @@ registerForEvent("onInit", function()
       setAbilityBlackwallDownlinkInactive()
       hideRLHint()
     end
+    CustomMusic.Reset("player_death")
+  end)
+
+  ObserveAfter("PlayerPuppet", "OnStatusEffectApplied", function(this, evt)
+    CustomMusic.OnOverclockStatusApplied(this, evt, hasSongsDeckForOverclock)
+  end)
+
+  ObserveAfter("PlayerPuppet", "OnStatusEffectRemoved", function(this, evt)
+    CustomMusic.OnOverclockStatusRemoved(this, evt)
   end)
   
   ObserveAfter("ScriptedPuppet", "OnNetworkLinkQuickhackEvent",
@@ -2427,4 +2520,8 @@ registerForEvent("onInit", function()
 
     wrappedMethod(request)
   end)
+end)
+
+registerForEvent("onShutdown", function()
+  CustomMusic.Reset("mod_shutdown")
 end)
