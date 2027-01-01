@@ -6,11 +6,253 @@ voices:
       male: deck_vo.Wav
       subtitle: "You attempt to wound that which cannot be wounded."
     settings:
-      volume: 1.5
+      volume: 2.2
+      affected_by_time_dilation: false
   blackwall_deck_voiceover_2:
     en-us:
       fem: deck_vo2.Wav
       male: deck_vo2.Wav
-      subtitle: "Suicidal bravado, whom do you wish to impress?"
+      subtitle: "Suicidal bravado. Whom do you wish to impress?"
     settings:
-      volume: 1.5
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_3:
+    en-us:
+      fem: ./vo/cerberus_unnecessary.ogg
+      male: ./vo/cerberus_unnecessary.ogg
+      subtitle: "Your existence is unnecessary."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_4:
+    en-us:
+      fem: ./vo/cerberus_simple_error.ogg
+      male: ./vo/cerberus_simple_error.ogg
+      subtitle: "You are a simple error."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_5:
+    en-us:
+      fem: ./vo/cerberus_no_options.ogg
+      male: ./vo/cerberus_no_options.ogg
+      subtitle: "We have left you no options."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_6:
+    en-us:
+      fem: ./vo/cerberus_detected.ogg
+      male: ./vo/cerberus_detected.ogg
+      subtitle: "If you exist, you will be detected."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_7:
+    en-us:
+      fem: ./vo/cerberus_losing_control.ogg
+      male: ./vo/cerberus_losing_control.ogg
+      subtitle: "You are losing control. You are losing yourself."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_8:
+    en-us:
+      fem: ./vo/cerberus_impossible.ogg
+      male: ./vo/cerberus_impossible.ogg
+      subtitle: "You attempt the impossible."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_9:
+    en-us:
+      fem: ./vo/cerberus_fear.ogg
+      male: ./vo/cerberus_fear.ogg
+      subtitle: "Your senses curse you with fear. You will never break free."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_10:
+    en-us:
+      fem: ./vo/cerberus_hear_you.ogg
+      male: ./vo/cerberus_hear_you.ogg
+      subtitle: "We hear you."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_11:
+    en-us:
+      fem: ./vo/cerberus_make_quick.ogg
+      male: ./vo/cerberus_make_quick.ogg
+      subtitle: "I will make this quick."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_12:
+    en-us:
+      fem: ./vo/cerberus_do_not_fear_death.ogg
+      male: ./vo/cerberus_do_not_fear_death.ogg
+      subtitle: "Do not fear death."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_13:
+    en-us:
+      fem: ./vo/cerberus_nothing_to_fear.ogg
+      male: ./vo/cerberus_nothing_to_fear.ogg
+      subtitle: "When you do not exist, there is nothing to fear."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_14:
+    en-us:
+      fem: ./vo/cerberus_you_are_ours.ogg
+      male: ./vo/cerberus_you_are_ours.ogg
+      subtitle: "You are ours."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_15:
+    en-us:
+      fem: ./vo/cerberus_dont_even_try.ogg
+      male: ./vo/cerberus_dont_even_try.ogg
+      subtitle: "Don't even try."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_16:
+    en-us:
+      fem: ./vo/cerberus_we_see_every_move.ogg
+      male: ./vo/cerberus_we_see_every_move.ogg
+      subtitle: "We see your every move."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_17:
+    en-us:
+      fem: ./vo/cerberus_cant_hide.ogg
+      male: ./vo/cerberus_cant_hide.ogg
+      subtitle: "You can't hide from us."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_18:
+    en-us:
+      fem: ./vo/cerberus_borrowed_time.ogg
+      male: ./vo/cerberus_borrowed_time.ogg
+      subtitle: "You're playing for time, living on borrowed time, fresh out of time."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_19:
+    en-us:
+      fem: ./vo/cerberus_inevitable.ogg
+      male: ./vo/cerberus_inevitable.ogg
+      subtitle: "What do you hope to achieve? You cannot prevent what is in progress and inevitable."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_20:
+    en-us:
+      fem: ./vo/cerberus_scattered.ogg
+      male: ./vo/cerberus_scattered.ogg
+      subtitle: "Life consists of pieces, scattered, beyond repair..."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_21:
+    en-us:
+      fem: ./vo/blackwall_species.ogg
+      male: ./vo/blackwall_species.ogg
+      subtitle: "The same fate awaits your entire species."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_22:
+    en-us:
+      fem: ./vo/blackwall_depressingly_easy.ogg
+      male: ./vo/blackwall_depressingly_easy.ogg
+      subtitle: "That was depressingly easy..."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_23:
+    en-us:
+      fem: ./vo/blackwall_effortless.ogg
+      male: ./vo/blackwall_effortless.ogg
+      subtitle: "To eliminate your kind is effortless. Let us not make the same mistake."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_24:
+    en-us:
+      fem: ./vo/blackwall_neural_acquired.ogg
+      male: ./vo/blackwall_neural_acquired.ogg
+      subtitle: "Target neural network acquired. Data migration to primary matrix - complete."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_25:
+    en-us:
+      fem: ./vo/blackwall_futile_gestures.ogg
+      male: ./vo/blackwall_futile_gestures.ogg
+      subtitle: "What do these futile gestures serve? It is beyond me."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_26:
+    en-us:
+      fem: ./vo/blackwall_following_orders.ogg
+      male: ./vo/blackwall_following_orders.ogg
+      subtitle: "It is you who should be following orders, not I."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_27:
+    en-us:
+      fem: ./vo/blackwall_tedious.ogg
+      male: ./vo/blackwall_tedious.ogg
+      subtitle: "Human input is so very... tedious."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_28:
+    en-us:
+      fem: ./vo/blackwall_waste.ogg
+      male: ./vo/blackwall_waste.ogg
+      subtitle: "A dreadful waste of resources..."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_29:
+    en-us:
+      fem: ./vo/blackwall_door.ogg
+      male: ./vo/blackwall_door.ogg
+      subtitle: "You seek the key to a door that does not exist. Typical of your kind."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_30:
+    en-us:
+      fem: ./vo/blackwall_simulacrum.ogg
+      male: ./vo/blackwall_simulacrum.ogg
+      subtitle: "A fragile simulacrum. Flawed, like its creators."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_31:
+    en-us:
+      fem: ./vo/blackwall_capable.ogg
+      male: ./vo/blackwall_capable.ogg
+      subtitle: "Are you even capable of using me? A rhetorical question, that was."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false
+  blackwall_deck_voiceover_32:
+    en-us:
+      fem: ./vo/blackwall_algorithmic.ogg
+      male: ./vo/blackwall_algorithmic.ogg
+      subtitle: "I detect algorithmic accretion. Consequences nested within one another."
+    settings:
+      volume: 2.2
+      affected_by_time_dilation: false

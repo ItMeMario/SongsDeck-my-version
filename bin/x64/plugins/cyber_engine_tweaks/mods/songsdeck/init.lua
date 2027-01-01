@@ -2,6 +2,7 @@ local Cron = require("External/Cron")
 local GameSession = require("External/GameSession")
 local BlackwallUpload = require("BlackwallUpload")
 local CustomMusic = require("CustomMusic")
+local BlackwallVoice = require("BlackwallVoice")
 
 local MOD_NAME = "Songbird's Deck"
 
@@ -74,6 +75,8 @@ local KNOCKDOWN_ENABLED = true
 local CYBERWAREEX_COMPATIBILITY = false
 local HOLD_TAB_TO_TRIGGER = false
 local HOLD_SECONDS = 2.0
+local DOWNLINK_LOWPASS_ENABLED = false
+local BOOST_BLACKWALL_SFX = true
 
 local TIME_SCALE = 0.65
 
@@ -919,6 +922,9 @@ local function spawnPlayerFX()
   if not player then return end
 
   playSound(player, "vfx_blackwall_start_first")
+  if BOOST_BLACKWALL_SFX then
+    BlackwallVoice.ReinforceBlackwallScreamSFX(player, "downlink_start")
+  end
 
   local wasAlreadyUsingCarryWrapper = StatusEffectSystem.ObjectHasStatusEffect(
   player,
@@ -933,8 +939,8 @@ local function spawnPlayerFX()
   local introFx = playPlayerFx(INTRO_EFFECT)
 
   playPlayerFx(USE_FORCE, false)
-  GameInstance.GetAudioSystem():Play("blackwall_deck_voiceover_".. math.random(1, 2), player:GetEntityID(), "Blackwall")
-  
+  BlackwallVoice.Play("downlink", true)
+
 
   Cron.After(2.5, function()
     if not overdriveOccuring then return end
@@ -943,7 +949,9 @@ local function spawnPlayerFX()
       breakPlayerFx(introFx)
     end
 
-    playSound(player, "scene_lowpass_state_set_on")
+    if DOWNLINK_LOWPASS_ENABLED then
+      playSound(player, "scene_lowpass_state_set_on")
+    end
     playSound(player, "q303_blackwall_amb")
 
     BlackwallUpload.Execute()
@@ -981,6 +989,7 @@ local function triggerBlackwallOverdrive()
   overdriveOccuring = true
   CustomMusic.SetDownlinkActive(true, "downlink_start")
   Cron.After(2.5, function()
+    if not overdriveOccuring then return end
     slowTime(TIME_SCALE)
   end, true)
   spawnPlayerFX()
@@ -1027,13 +1036,8 @@ registerHotkey(
 )
 
 registerHotkey("baseeffectdebugging", "Base Effect Debugging", function()
-  log("Trying to play deck voiceover")
-  local player = Game.GetPlayer()
-  if not isDefined(player) then return end
-  local audioSystem = GameInstance.GetAudioSystem()
-  if not audioSystem then return end
-  log("AudioSystem found")
-  audioSystem:Play(CName.new("blackwall_deck_voiceover"), player:GetEntityID(), CName.new("Blackwall"))
+  log("Trying to play random Cerberus/Blackwall voiceover")
+  BlackwallVoice.Play("downlink", true)
 end)
 
 local function checkSongsDeckEquipped()
@@ -1452,6 +1456,9 @@ end
 ---@diagnostic disable-next-line: redundant-parameter
 registerForEvent("onUpdate", function(delta)
   Cron.Update(delta)
+  if not GameSession.IsPaused() then
+    BlackwallVoice.Update(delta)
+  end
 end)
 
 local nativeSettings = nil
@@ -1476,8 +1483,15 @@ local defaults = {
   blackwallEntityDespawnTime = 30.0,
   revengeType = 2,
   customMusicEnabled = true,
-  customMusicVolume = 1.0,
+  customMusicVolume = 0.30,
   savedMusicVolumeBackup = -1,
+  downlinkLowpassEnabled = false,
+  boostBlackwallSfx = true,
+  blackwallVoiceEnabled = true,
+  blackwallVoiceVolume = 2.2,
+  cyberdeckVoiceEnabled = true,
+  erebusVoiceEnabled = true,
+  blackwallVoiceCooldown = 12,
 }
 local settings = {
   debug = defaults.debug,
@@ -1500,6 +1514,13 @@ local settings = {
   customMusicEnabled = defaults.customMusicEnabled,
   customMusicVolume = defaults.customMusicVolume,
   savedMusicVolumeBackup = defaults.savedMusicVolumeBackup,
+  downlinkLowpassEnabled = defaults.downlinkLowpassEnabled,
+  boostBlackwallSfx = defaults.boostBlackwallSfx,
+  blackwallVoiceEnabled = defaults.blackwallVoiceEnabled,
+  blackwallVoiceVolume = defaults.blackwallVoiceVolume,
+  cyberdeckVoiceEnabled = defaults.cyberdeckVoiceEnabled,
+  erebusVoiceEnabled = defaults.erebusVoiceEnabled,
+  blackwallVoiceCooldown = defaults.blackwallVoiceCooldown,
 }
 
 local configPath = "config.json"
@@ -1550,9 +1571,20 @@ local function applySettings()
   BLACKWALL_ENTITY_DESPAWN = settings.blackwallEntityDespawn
   BLACKWALL_ENTITY_DESPAWN_TIME = settings.blackwallEntityDespawnTime
   REVENGE_TYPE = settings.revengeType
+  DOWNLINK_LOWPASS_ENABLED = settings.downlinkLowpassEnabled
+  BOOST_BLACKWALL_SFX = settings.boostBlackwallSfx
   CustomMusic.Configure({
     enabled = settings.customMusicEnabled,
     volume = settings.customMusicVolume,
+    logFn = log,
+  })
+  BlackwallVoice.Configure({
+    enabled = settings.blackwallVoiceEnabled,
+    volume = settings.blackwallVoiceVolume,
+    cyberdeckEnabled = settings.cyberdeckVoiceEnabled,
+    erebusEnabled = settings.erebusVoiceEnabled,
+    boostSfx = settings.boostBlackwallSfx,
+    cooldownSeconds = settings.blackwallVoiceCooldown,
     logFn = log,
   })
 end
@@ -1568,7 +1600,7 @@ local revengeTypeOptions = {[1] = "Never", [2] = "Always", [3] = "During Downlin
   -- Tab path must start with /
   nativeSettings.addTab("/songsdeck", MOD_NAME)
   nativeSettings.addSubcategory("/songsdeck/general", "Visuals")
-  nativeSettings.addSubcategory("/songsdeck/music", "Custom Music")
+  nativeSettings.addSubcategory("/songsdeck/music", "Audio & Blackwall VO")
   nativeSettings.addSubcategory("/songsdeck/gameplay", "Gameplay")
   nativeSettings.addSubcategory("/songsdeck/vehicle", "Vehicle")
   nativeSettings.addSubcategory("/songsdeck/perPulseDrain", "Per Pulse Drain")
@@ -1590,12 +1622,98 @@ local revengeTypeOptions = {[1] = "Never", [2] = "Always", [3] = "During Downlin
   settingsWidgets.customMusicVolume = nativeSettings.addRangeFloat(
     "/songsdeck/music",
     "Custom Music Volume",
-    "Playback volume multiplier for the custom Downlink/Overclock track.",
-    0.1, 2.0, 0.1, "%.1f",
+    "Playback volume multiplier for the custom Downlink/Overclock track (updates live while playing).",
+    0.05, 1.50, 0.05, "%.2f",
     settings.customMusicVolume,
     defaults.customMusicVolume,
     function(value)
       settings.customMusicVolume = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.downlinkLowpassEnabled = nativeSettings.addSwitch(
+    "/songsdeck/music",
+    "Downlink Low-Pass Muffling",
+    "Apply Wwise low-pass muffling to game SFX during Downlink. Keep OFF so Blackwall screams stay crisp above the music.",
+    settings.downlinkLowpassEnabled,
+    defaults.downlinkLowpassEnabled,
+    function(value)
+      settings.downlinkLowpassEnabled = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.boostBlackwallSfx = nativeSettings.addSwitch(
+    "/songsdeck/music",
+    "Boost Blackwall Screams & FX",
+    "Layer reinforced vanilla Blackwall scream and glitch SFX during Downlink, Blackwall quickhacks, and Erebus kills.",
+    settings.boostBlackwallSfx,
+    defaults.boostBlackwallSfx,
+    function(value)
+      settings.boostBlackwallSfx = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.blackwallVoiceEnabled = nativeSettings.addSwitch(
+    "/songsdeck/music",
+    "Blackwall AI Voices Enabled",
+    "Songbird/Cerberus voices on Downlink, Overclock & Blackwall Gateway; Canto/Erebus voices only on Blackwall Gateway upload.",
+    settings.blackwallVoiceEnabled,
+    defaults.blackwallVoiceEnabled,
+    function(value)
+      settings.blackwallVoiceEnabled = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.blackwallVoiceVolume = nativeSettings.addRangeFloat(
+    "/songsdeck/music",
+    "Blackwall AI Voice Volume",
+    "Volume multiplier for Cerberus / Blackwall AI voiceovers.",
+    0.5, 3.5, 0.1, "%.1f",
+    settings.blackwallVoiceVolume,
+    defaults.blackwallVoiceVolume,
+    function(value)
+      settings.blackwallVoiceVolume = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.cyberdeckVoiceEnabled = nativeSettings.addSwitch(
+    "/songsdeck/music",
+    "Cyberdeck & Overclock Voices",
+    "Trigger Cerberus / Blackwall AI voice lines when activating Overclock or uploading Blackwall quickhacks (SongsDeck / Canto Mk.6).",
+    settings.cyberdeckVoiceEnabled,
+    defaults.cyberdeckVoiceEnabled,
+    function(value)
+      settings.cyberdeckVoiceEnabled = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.erebusVoiceEnabled = nativeSettings.addSwitch(
+    "/songsdeck/music",
+    "Erebus Voices",
+    "Trigger Cerberus / Blackwall AI voice lines on Erebus Blackwall kills, combat bursts, and reloads.",
+    settings.erebusVoiceEnabled,
+    defaults.erebusVoiceEnabled,
+    function(value)
+      settings.erebusVoiceEnabled = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.blackwallVoiceCooldown = nativeSettings.addRangeInt(
+    "/songsdeck/music",
+    "Voiceover Cooldown (s)",
+    "Minimum seconds between ambient Cyberdeck/Erebus voice lines (Downlink activation always speaks when idle).",
+    5, 45, 1,
+    settings.blackwallVoiceCooldown,
+    defaults.blackwallVoiceCooldown,
+    function(value)
+      settings.blackwallVoiceCooldown = value
       applySettings()
       saveSettings()
     end
@@ -2212,8 +2330,14 @@ local function hasSongsDeckForOverclock()
   return false
 end
 
+local function hasAnyBlackwallCyberdeck()
+  if hasSongsDeckForOverclock() then return true end
+  return BlackwallVoice.HasBlackwallCyberdeck()
+end
+
 registerForEvent("onInit", function()
   print("[Songbird's Deck] Loaded!")
+  math.randomseed(os.time())
   CustomMusic.Configure({
     logFn = log,
     persistBackupFn = function(vol)
@@ -2221,6 +2345,11 @@ registerForEvent("onInit", function()
       saveSettings()
     end,
   })
+  BlackwallUpload.onWaveHit = function(player, target)
+    if BOOST_BLACKWALL_SFX then
+      BlackwallVoice.ReinforceBlackwallScreamSFX(target, "upload_wave")
+    end
+  end
   loadSettings()
   applySettings()
   setupNativeSettings()
@@ -2229,14 +2358,16 @@ registerForEvent("onInit", function()
   GameSession.OnStart(function()
     CustomMusic.RecoverVanillaMusicVolume(settings.savedMusicVolumeBackup)
     CustomMusic.Reset("session_start")
+    BlackwallVoice.Reset()
     isDeckEquipped = checkSongsDeckEquipped()
     log("GameSession Start ==========================================================")
     log("isDeckEquipped: " .. tostring(isDeckEquipped))
-    CustomMusic.SyncInitialOverclockState(hasSongsDeckForOverclock)
+    CustomMusic.SyncInitialOverclockState(hasAnyBlackwallCyberdeck)
   end)
 
   GameSession.OnEnd(function()
     CustomMusic.Reset("session_end")
+    BlackwallVoice.Reset()
   end)
 
   ObserveBefore("PlayerPuppet", "OnDeath", function()
@@ -2247,14 +2378,103 @@ registerForEvent("onInit", function()
       hideRLHint()
     end
     CustomMusic.Reset("player_death")
+    BlackwallVoice.Reset()
   end)
 
   ObserveAfter("PlayerPuppet", "OnStatusEffectApplied", function(this, evt)
-    CustomMusic.OnOverclockStatusApplied(this, evt, hasSongsDeckForOverclock)
+    if CustomMusic.OnOverclockStatusApplied(this, evt, hasAnyBlackwallCyberdeck) then
+      BlackwallVoice.Play("overclock", true)
+    end
   end)
 
   ObserveAfter("PlayerPuppet", "OnStatusEffectRemoved", function(this, evt)
     CustomMusic.OnOverclockStatusRemoved(this, evt)
+  end)
+
+  -- Observe vanilla/mod subtitles (SpawnDialogLine is the real BaseSubtitlesGameController method)
+  -- so BlackwallVoice never talks over vanilla Canto/Erebus/V/Johnny/NPC dialogue
+  ObserveAfter("BaseSubtitlesGameController", "SpawnDialogLine", function(this, lineData)
+    pcall(function()
+      if not lineData then return end
+      local speaker = lineData.speakerName
+      local dur = lineData.duration
+      BlackwallVoice.NotifyExternalDialog(dur, speaker)
+    end)
+  end)
+
+  -- Detect Blackwall status effects on enemies (Cyberdeck Blackwall Gateway / SongsDeck / Erebus procs)
+  ObserveAfter("ScriptedPuppet", "OnStatusEffectApplied", function(this, evt)
+    pcall(function()
+      if not isDefined(this) or this:IsPlayer() then return end
+      if not evt or not evt.staticData then return end
+      if not BlackwallVoice.IsBlackwallStatusEffect(evt.staticData) then return end
+
+      if BlackwallVoice.PlayerHoldingErebus() then
+        BlackwallVoice.ReinforceBlackwallScreamSFX(this, "erebus_kill")
+        if not overdriveOccuring then
+          BlackwallVoice.ScheduleAmbient("erebus", 0.45)
+        end
+      elseif hasAnyBlackwallCyberdeck() then
+        BlackwallVoice.ReinforceBlackwallScreamSFX(this, "quickhack")
+        if not overdriveOccuring then
+          BlackwallVoice.ScheduleAmbient("cyberdeck", 0.45)
+        end
+      end
+    end)
+  end)
+
+  -- Detect enemy kills while wielding Erebus (Haunted_Gun)
+  ObserveAfter("ScriptedPuppet", "OnDeath", function(this, evt)
+    pcall(function()
+      if overdriveOccuring then return end
+      if not isDefined(this) or this:IsPlayer() then return end
+      if not BlackwallVoice.PlayerHoldingErebus() then return end
+      local player = Game.GetPlayer()
+      if not isDefined(player) then return end
+
+      local killedByPlayer = false
+      if evt and evt.instigator and isDefined(evt.instigator) and evt.instigator:IsPlayer() then
+        killedByPlayer = true
+      else
+        local dist = Vector4.Distance(player:GetWorldPosition(), this:GetWorldPosition())
+        if dist <= 55.0 then
+          killedByPlayer = true
+        end
+      end
+
+      if killedByPlayer then
+        BlackwallVoice.ScheduleAmbient("erebus", 0.45)
+      end
+    end)
+  end)
+
+  -- Erebus firing & reload voice triggers (strictly gated by cooldown, grace window & anti-overlap)
+  ObserveAfter("ShootEvents", "OnEnter", function(this, stateContext, scriptInterface)
+    pcall(function()
+      if overdriveOccuring then return end
+      if not scriptInterface then return end
+      local owner = scriptInterface.executionOwner
+      local weapon = scriptInterface.owner
+      if not isDefined(owner) or not owner:IsPlayer() then return end
+      if not BlackwallVoice.IsErebusWeapon(weapon) then return end
+      if math.random() < 0.15 then
+        BlackwallVoice.ScheduleAmbient("erebus", 0.45)
+      end
+    end)
+  end)
+
+  ObserveAfter("ReloadEvents", "OnEnter", function(this, stateContext, scriptInterface)
+    pcall(function()
+      if overdriveOccuring then return end
+      if not scriptInterface then return end
+      local owner = scriptInterface.executionOwner
+      local weapon = scriptInterface.owner
+      if not isDefined(owner) or not owner:IsPlayer() then return end
+      if not BlackwallVoice.IsErebusWeapon(weapon) then return end
+      if math.random() < 0.45 then
+        BlackwallVoice.ScheduleAmbient("erebus_reload", 0.45)
+      end
+    end)
   end)
   
   ObserveAfter("ScriptedPuppet", "OnNetworkLinkQuickhackEvent",
@@ -2319,7 +2539,6 @@ registerForEvent("onInit", function()
   ---@param shouldUseUI boolean
   ---@diagnostic disable-next-line: unused-local, redundant-parameter
   ObserveAfter("QuickhacksListGameController", "ApplyQuickHack", function(this, shouldUseUI)
-    if not isDeckEquipped then return end
     local data = this.selectedData
     if data then
       local targetID = data.actionOwner
@@ -2331,6 +2550,13 @@ registerForEvent("onInit", function()
           actionName = Game.NameToString(rec:ActionName())
         end
       end
+      local isBlackwallAction = string.find(string.lower(actionName), "blackwall", 1, true) ~= nil
+      if isBlackwallAction then
+        if not overdriveOccuring then
+          BlackwallVoice.ScheduleAmbient("cyberdeck", 0.35)
+        end
+      end
+      if not isDeckEquipped then return end
       log("ApplyQuickHack actionName=" .. tostring(actionName)
         .. " title=" .. tostring(data.title)
         .. " locked=" .. tostring(data.isLocked)
@@ -2524,4 +2750,5 @@ end)
 
 registerForEvent("onShutdown", function()
   CustomMusic.Reset("mod_shutdown")
+  BlackwallVoice.Reset()
 end)

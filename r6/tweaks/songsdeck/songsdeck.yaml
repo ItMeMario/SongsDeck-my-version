@@ -5,7 +5,7 @@ Items.SongsDeck:
   OnEquip:
     - Items.BaseDeck_inline0
     - Items.BaseDeck_inline3
-    - Items.HauntedCyberdeck_inline2
+    - EquipmentGLP.SongsDeck_HauntedDeckState
     - Items.SpreadingRangeIncreaseAbility
     - Items.ExtendRevealTimeAbilityLegendaryPlus
     - EquipmentGLP.CantoMk7_BlackwallProgramLvl4PlusPlus
@@ -32,11 +32,38 @@ Items.SongsDeck:
     atlasPartName: songsdeck
 
 
+# Keeps Haunted_Deck_Equipped active without firing vanilla q305_haunted_weapon_signature_hack
+# (prevents vanilla Canto VO from overlapping SongsDeck's BlackwallVoice during Blackwall Gateway upload)
+EquipmentGLP.SongsDeck_HauntedDeckState:
+  $type: gamedataGameplayLogicPackage_Record
+  stackable: False
+  effectors:
+    - EquipmentGLP.SongsDeck_HauntedDeckState_inline0
+  items: []
+  statPools: []
+  stats: []
+
+EquipmentGLP.SongsDeck_HauntedDeckState_inline0:
+  $type: gamedataApplyStatusEffectEffector_Record
+  effectorClassName: ApplyStatusEffectEffector
+  applicationTarget: Player
+  prereqRecord: Prereqs.AlwaysTruePrereq
+  statusEffect: BaseStatusEffect.Haunted_Deck_Equipped
+  removeWithEffector: True
+  count: 1
+  instigator: ''
+  inverted: False
+  useCountWhenRemoving: False
+  removeAfterActionCall: False
+  removeAfterPrereqCheck: False
+  statModifierGroups: []
+
 EquipmentGLP.SongsDeck_QuickHack_Boost:
   $type: gamedataGameplayLogicPackage_Record
   stats:
     - SongsDeck.LowerCost_inline0
     - SongsDeck.InstantUpload_inline0
+    - SongsDeck.BlackwallSpreadCap_inline0
 
 SongsDeck.LowerCost_inline0:
   $type: ConstantStatModifier
@@ -50,13 +77,37 @@ SongsDeck.InstantUpload_inline0:
   modifierType: Additive
   value: 0.99
 
+# Reduce Blackwall Gateway spread stat from 5 to 4 jumps
+SongsDeck.BlackwallSpreadCap_inline0:
+  $type: ConstantStatModifier
+  statType: BaseStats.QuickHackBlackWallSpreadNumber
+  modifierType: Additive
+  value: -1.0
+
 EquipmentGLP.CantoMk7_BlackwallProgramLvl4PlusPlus:
   $base: EquipmentGLP.BlackwallProgramLvl4PlusPlus
   UIData: EquipmentGLP.CantoMk7_BlackwallProgramLvl4PlusPlus_inline0
 
 EquipmentGLP.CantoMk7_BlackwallProgramLvl4PlusPlus_inline0:
   $base: EquipmentGLP.BlackwallProgramLvl4PlusPlus_inline0
+  floatValues:
+    - 4
+    - 30
   localizedDescription: LocKey#blackwall_hack_desc
+
+# Hard-cap Blackwall Gateway bounce chain to 4 jumps (Target 1 -> Bounce2 -> Bounce3 -> Bounce4 -> Bounce5 -> STOP)
+QuickHack.BlackwallHackBounce5:
+  startEffects:
+    - !remove QuickHack.BlackwallHackBounce5_inline4
+  completionEffects:
+    - !remove QuickHack.BlackwallHackBounce5_inline8
+
+QuickHack.CantoMk7_BlackwallHackBounce5:
+  startEffects:
+    - !remove QuickHack.BlackwallHackBounce5_inline4
+  completionEffects:
+    - !remove QuickHack.BlackwallHackBounce5_inline8
+    - !remove QuickHack.CantoMk7_BlackwallHackBounce5_inline8
 
 EquipmentGLP.SongsDeck_BlackwallDownlink:
   $base: EquipmentGLP.BlackwallProgramLvl4PlusPlus

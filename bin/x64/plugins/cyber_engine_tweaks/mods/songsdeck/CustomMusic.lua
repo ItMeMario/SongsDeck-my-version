@@ -7,10 +7,11 @@ CustomMusic.OVERCLOCK_STATUS_EFFECT_ID = "BaseStatusEffect.Intelligence_Central_
 
 local state = {
   enabled = true,
-  volume = 1.0,
+  volume = 0.30,
   downlinkActive = false,
   overclockActive = false,
   isPlaying = false,
+  dynamicHandle = nil,
   savedVanillaMusicVolume = nil,
   overclockWatchdogTimer = nil,
   overclockBuffTDBID = nil,
@@ -150,22 +151,61 @@ local function newLinearTween(durationSeconds)
   return nil
 end
 
+local function buildTrackSettingsExt()
+  local ext = newAudiowareObject("Audioware.AudioSettingsExt", "AudioSettingsExt")
+  if not ext then return nil end
+  ext.loop = true
+  ext.volume = state.volume
+  ext.affectedByTimeDilation = false
+  local fadeIn = newLinearTween(0.3)
+  if fadeIn then
+    ext.fadeIn = fadeIn
+  end
+  return ext
+end
+
+local function playViaDynamicEvent()
+  local createdHandle = nil
+  local ok, err = pcall(function()
+    local player = Game.GetPlayer()
+    if not isDefined(player) then return end
+    local ext = buildTrackSettingsExt()
+    if not ext then return end
+    local dynClass = Audioware and Audioware.DynamicSoundEvent or DynamicSoundEvent
+    if not dynClass or not dynClass.Create then return end
+    local handle = dynClass.Create(CName.new(CustomMusic.EVENT_NAME), ext)
+    if not isDefined(handle) then return end
+    player:QueueEvent(handle)
+    createdHandle = handle
+  end)
+  if createdHandle ~= nil then
+    state.dynamicHandle = createdHandle
+    log("started custom music via DynamicSoundEvent (volume=" .. tostring(state.volume) .. ")")
+    return true
+  end
+  if not ok then
+    log("DynamicSoundEvent fallback reason: " .. tostring(err))
+  end
+  return false
+end
+
+local stopCustomMusicTrack
+
 local function playCustomMusicTrack()
+  -- Guarantee no previous instance of our track can still be playing/fading in parallel
+  stopCustomMusicTrack(true)
+  state.dynamicHandle = nil
+  if playViaDynamicEvent() then
+    return true
+  end
   local usedExt = false
   local ok, err = pcall(function()
     local audioExt = getAudioSystemExt()
     if not audioExt then return end
-    local ext = newAudiowareObject("Audioware.AudioSettingsExt", "AudioSettingsExt")
+    local ext = buildTrackSettingsExt()
     if not ext then return end
     local emptyId = emptyEntityID()
     if not emptyId then return end
-    ext.loop = true
-    ext.volume = state.volume
-    ext.affectedByTimeDilation = false
-    local fadeIn = newLinearTween(0.3)
-    if fadeIn then
-      ext.fadeIn = fadeIn
-    end
     audioExt:Play(CName.new(CustomMusic.EVENT_NAME), emptyId, CName.new(""), scnDialogLineType.None, ext)
     usedExt = true
   end)
@@ -189,14 +229,58 @@ local function playCustomMusicTrack()
   return false
 end
 
-local function stopCustomMusicTrack(immediate)
+local function applyLiveVolume()
+  if not state.isPlaying then return end
+  if state.dynamicHandle ~= nil and isDefined(state.dynamicHandle) then
+    local ok, err = pcall(function()
+      local tween = newLinearTween(0.15)
+      if tween then
+        state.dynamicHandle:SetVolume(state.volume, tween)
+      else
+        state.dynamicHandle:SetVolume(state.volume)
+      end
+    end)
+    if ok then
+      log("updated live custom music volume to " .. tostring(state.volume))
+    else
+      log("live SetVolume failed: " .. tostring(err))
+    end
+  end
+end
+
+stopCustomMusicTrack = function(immediate)
+  local fadeDuration = immediate and 0.05 or 1.2
+  if state.dynamicHandle ~= nil then
+    local handle = state.dynamicHandle
+    state.dynamicHandle = nil
+    local stoppedDynamic = false
+    local ok, err = pcall(function()
+      if isDefined(handle) then
+        local fadeOut = newLinearTween(fadeDuration)
+        if fadeOut then
+          handle:Stop(fadeOut)
+        else
+          handle:Stop()
+        end
+        stoppedDynamic = true
+      end
+    end)
+    if stoppedDynamic then
+      log("stopped custom music via DynamicSoundEvent (immediate=" .. tostring(immediate == true) .. ")")
+      return
+    end
+    if not ok then
+      log("DynamicSoundEvent:Stop fallback reason: " .. tostring(err))
+    end
+  end
+
   local usedExt = false
   local ok, err = pcall(function()
     local audioExt = getAudioSystemExt()
     if not audioExt then return end
     local emptyId = emptyEntityID()
     if not emptyId then return end
-    local fadeOut = newLinearTween(immediate and 0.05 or 1.2)
+    local fadeOut = newLinearTween(fadeDuration)
     if not fadeOut then return end
     audioExt:Stop(CName.new(CustomMusic.EVENT_NAME), emptyId, CName.new(""), fadeOut)
     usedExt = true
@@ -283,11 +367,21 @@ end
 
 function CustomMusic.Configure(opts)
   if not opts then return end
+  local volumeChanged = false
   if opts.enabled ~= nil then state.enabled = opts.enabled == true end
-  if opts.volume ~= nil then state.volume = tonumber(opts.volume) or 1.0 end
+  if opts.volume ~= nil then
+    local newVol = tonumber(opts.volume) or 0.30
+    if math.abs(newVol - state.volume) > 0.001 then
+      volumeChanged = true
+    end
+    state.volume = newVol
+  end
   if opts.logFn ~= nil then state.logFn = opts.logFn end
   if opts.persistBackupFn ~= nil then state.persistBackupFn = opts.persistBackupFn end
   syncState("settings_applied")
+  if volumeChanged then
+    applyLiveVolume()
+  end
 end
 
 function CustomMusic.SetDownlinkActive(active, reason, immediate)
@@ -306,16 +400,18 @@ function CustomMusic.SetOverclockActive(active, reason, immediate)
 end
 
 function CustomMusic.OnOverclockStatusApplied(player, evt, hasDeckFn)
-  if not isDefined(player) or not player:IsPlayer() then return end
-  if not isOverclockStatusEffectEvent(evt) then return end
-  if hasDeckFn and not hasDeckFn() then return end
+  if not isDefined(player) or not player:IsPlayer() then return false end
+  if not isOverclockStatusEffectEvent(evt) then return false end
+  if hasDeckFn and not hasDeckFn() then return false end
   CustomMusic.SetOverclockActive(true, "overclock_applied")
+  return true
 end
 
 function CustomMusic.OnOverclockStatusRemoved(player, evt)
-  if not isDefined(player) or not player:IsPlayer() then return end
-  if not isOverclockStatusEffectEvent(evt) then return end
+  if not isDefined(player) or not player:IsPlayer() then return false end
+  if not isOverclockStatusEffectEvent(evt) then return false end
   CustomMusic.SetOverclockActive(false, "overclock_removed")
+  return true
 end
 
 function CustomMusic.SyncInitialOverclockState(hasDeckFn)

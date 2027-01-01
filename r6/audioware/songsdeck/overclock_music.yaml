@@ -4,7 +4,7 @@ sfx:
     file: The_Killing_Moon_02-55_a_06-20.mp3
     usage: streaming
     settings:
-      volume: 1.0
+      volume: 0.30
       loop: true
       affected_by_time_dilation: false
       fade_in_tween:

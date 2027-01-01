@@ -4,6 +4,7 @@ local BlackwallUpload = {}
 
 BlackwallUpload.range = 75.0
 BlackwallUpload.showPlayerEffect = true
+BlackwallUpload.onWaveHit = nil
 -- this doesn't do anything
 local forcedCarryWoundedAnim = false
 
@@ -104,6 +105,9 @@ function BlackwallUpload.Execute(range, dismiss)
         if BlackwallUpload.showPlayerEffect and not playerEffectPlayed then
           ---@diagnostic disable-next-line: missing-parameter
           GameObjectEffectHelper.StartEffectEvent(player, "blackwall_use_force")
+          if BlackwallUpload.onWaveHit then
+            pcall(BlackwallUpload.onWaveHit, player, target)
+          end
           playerEffectPlayed = true
         end
       end, true)
