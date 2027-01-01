@@ -1490,6 +1490,8 @@ local defaults = {
   blackwallVoiceEnabled = true,
   blackwallVoiceVolume = 2.2,
   cyberdeckVoiceEnabled = true,
+  anyQuickhackVoiceEnabled = true,
+  anyQuickhackVoicePool = 1,
   erebusVoiceEnabled = true,
   blackwallVoiceCooldown = 12,
 }
@@ -1519,6 +1521,8 @@ local settings = {
   blackwallVoiceEnabled = defaults.blackwallVoiceEnabled,
   blackwallVoiceVolume = defaults.blackwallVoiceVolume,
   cyberdeckVoiceEnabled = defaults.cyberdeckVoiceEnabled,
+  anyQuickhackVoiceEnabled = defaults.anyQuickhackVoiceEnabled,
+  anyQuickhackVoicePool = defaults.anyQuickhackVoicePool,
   erebusVoiceEnabled = defaults.erebusVoiceEnabled,
   blackwallVoiceCooldown = defaults.blackwallVoiceCooldown,
 }
@@ -1582,6 +1586,8 @@ local function applySettings()
     enabled = settings.blackwallVoiceEnabled,
     volume = settings.blackwallVoiceVolume,
     cyberdeckEnabled = settings.cyberdeckVoiceEnabled,
+    anyQuickhackEnabled = settings.anyQuickhackVoiceEnabled,
+    anyQuickhackPoolMode = settings.anyQuickhackVoicePool,
     erebusEnabled = settings.erebusVoiceEnabled,
     boostSfx = settings.boostBlackwallSfx,
     cooldownSeconds = settings.blackwallVoiceCooldown,
@@ -1596,6 +1602,7 @@ local function setupNativeSettings()
   end
 
 local revengeTypeOptions = {[1] = "Never", [2] = "Always", [3] = "During Downlink"}
+local anyQuickhackPoolOptions = {[1] = "Cerberus / Blackwall (1-20)", [2] = "All Voices (1-32)"}
 
   -- Tab path must start with /
   nativeSettings.addTab("/songsdeck", MOD_NAME)
@@ -1684,11 +1691,36 @@ local revengeTypeOptions = {[1] = "Never", [2] = "Always", [3] = "During Downlin
   settingsWidgets.cyberdeckVoiceEnabled = nativeSettings.addSwitch(
     "/songsdeck/music",
     "Cyberdeck & Overclock Voices",
-    "Trigger Cerberus / Blackwall AI voice lines when activating Overclock or uploading Blackwall quickhacks (SongsDeck / Canto Mk.6).",
+    "Trigger Blackwall AI voice lines when activating Overclock or uploading quickhacks (SongsDeck / Canto Mk.6).",
     settings.cyberdeckVoiceEnabled,
     defaults.cyberdeckVoiceEnabled,
     function(value)
       settings.cyberdeckVoiceEnabled = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.anyQuickhackVoiceEnabled = nativeSettings.addSwitch(
+    "/songsdeck/music",
+    "Any Quickhack Voices",
+    "Also play a voice line when executing any regular (non-Blackwall) quickhack while a Blackwall cyberdeck is equipped.",
+    settings.anyQuickhackVoiceEnabled,
+    defaults.anyQuickhackVoiceEnabled,
+    function(value)
+      settings.anyQuickhackVoiceEnabled = value
+      applySettings()
+      saveSettings()
+    end
+  )
+  settingsWidgets.anyQuickhackVoicePool = nativeSettings.addSelectorString(
+    "/songsdeck/music",
+    "Any Quickhack Voice Pool",
+    "Choose which voices play on regular quickhacks (Blackwall Gateway always uses all 32 voices).",
+    anyQuickhackPoolOptions,
+    settings.anyQuickhackVoicePool,
+    defaults.anyQuickhackVoicePool,
+    function(value)
+      settings.anyQuickhackVoicePool = value
       applySettings()
       saveSettings()
     end
@@ -2551,9 +2583,11 @@ registerForEvent("onInit", function()
         end
       end
       local isBlackwallAction = string.find(string.lower(actionName), "blackwall", 1, true) ~= nil
-      if isBlackwallAction then
-        if not overdriveOccuring then
+      if not data.isLocked and not overdriveOccuring then
+        if isBlackwallAction then
           BlackwallVoice.ScheduleAmbient("cyberdeck", 0.35)
+        elseif hasAnyBlackwallCyberdeck() then
+          BlackwallVoice.ScheduleAmbient("quickhack_any", 0.35)
         end
       end
       if not isDeckEquipped then return end

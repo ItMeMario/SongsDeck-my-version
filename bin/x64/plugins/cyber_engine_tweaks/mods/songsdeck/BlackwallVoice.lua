@@ -72,6 +72,8 @@ local state = {
   enabled = true,
   volume = 2.2,
   cyberdeckEnabled = true,
+  anyQuickhackEnabled = true,
+  anyQuickhackPoolMode = 1, -- 1 = Cerberus/Blackwall (1..20), 2 = All incl. Canto/Erebus (1..32)
   erebusEnabled = true,
   boostSfx = true,
   cooldownSeconds = 12.0,
@@ -206,7 +208,12 @@ local function rememberPlayed(id)
 end
 
 local function pickLineId(context)
-  local pool = POOLS[context] or CERBERUS_IDS
+  local pool
+  if context == "quickhack_any" then
+    pool = (state.anyQuickhackPoolMode == 2) and ALL_IDS or CERBERUS_IDS
+  else
+    pool = POOLS[context] or CERBERUS_IDS
+  end
   if #pool == 0 then return nil end
 
   local candidates = {}
@@ -300,6 +307,8 @@ function BlackwallVoice.Configure(opts)
   if opts.enabled ~= nil then state.enabled = opts.enabled == true end
   if opts.volume ~= nil then state.volume = tonumber(opts.volume) or 2.2 end
   if opts.cyberdeckEnabled ~= nil then state.cyberdeckEnabled = opts.cyberdeckEnabled == true end
+  if opts.anyQuickhackEnabled ~= nil then state.anyQuickhackEnabled = opts.anyQuickhackEnabled == true end
+  if opts.anyQuickhackPoolMode ~= nil then state.anyQuickhackPoolMode = tonumber(opts.anyQuickhackPoolMode) or 1 end
   if opts.erebusEnabled ~= nil then state.erebusEnabled = opts.erebusEnabled == true end
   if opts.boostSfx ~= nil then state.boostSfx = opts.boostSfx == true end
   if opts.cooldownSeconds ~= nil then state.cooldownSeconds = tonumber(opts.cooldownSeconds) or 12.0 end
@@ -532,6 +541,9 @@ function BlackwallVoice.Play(context, ignoreCooldown)
   if (context == "cyberdeck" or context == "overclock") and not state.cyberdeckEnabled then
     return false
   end
+  if context == "quickhack_any" and (not state.cyberdeckEnabled or not state.anyQuickhackEnabled) then
+    return false
+  end
   if (context == "erebus" or context == "erebus_reload") and not state.erebusEnabled then
     return false
   end
@@ -590,6 +602,7 @@ end
 function BlackwallVoice.ScheduleAmbient(context, delaySeconds)
   if not state.enabled then return false end
   if context == "cyberdeck" and not state.cyberdeckEnabled then return false end
+  if context == "quickhack_any" and (not state.cyberdeckEnabled or not state.anyQuickhackEnabled) then return false end
   if (context == "erebus" or context == "erebus_reload") and not state.erebusEnabled then return false end
 
   if BlackwallVoice.IsBusy() then return false end

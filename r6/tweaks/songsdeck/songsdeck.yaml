@@ -77,12 +77,12 @@ SongsDeck.InstantUpload_inline0:
   modifierType: Additive
   value: 0.99
 
-# Reduce Blackwall Gateway spread stat from 5 to 4 jumps
+# Reduce Blackwall Gateway spread stat from 5 to 2 jumps
 SongsDeck.BlackwallSpreadCap_inline0:
   $type: ConstantStatModifier
   statType: BaseStats.QuickHackBlackWallSpreadNumber
   modifierType: Additive
-  value: -1.0
+  value: -3.0
 
 EquipmentGLP.CantoMk7_BlackwallProgramLvl4PlusPlus:
   $base: EquipmentGLP.BlackwallProgramLvl4PlusPlus
@@ -91,23 +91,23 @@ EquipmentGLP.CantoMk7_BlackwallProgramLvl4PlusPlus:
 EquipmentGLP.CantoMk7_BlackwallProgramLvl4PlusPlus_inline0:
   $base: EquipmentGLP.BlackwallProgramLvl4PlusPlus_inline0
   floatValues:
-    - 4
+    - 2
     - 30
   localizedDescription: LocKey#blackwall_hack_desc
 
-# Hard-cap Blackwall Gateway bounce chain to 4 jumps (Target 1 -> Bounce2 -> Bounce3 -> Bounce4 -> Bounce5 -> STOP)
-QuickHack.BlackwallHackBounce5:
+# Hard-cap Blackwall Gateway bounce chain to 2 jumps (Target 1 -> Bounce2 -> Bounce3 -> STOP)
+QuickHack.BlackwallHackBounce3:
   startEffects:
-    - !remove QuickHack.BlackwallHackBounce5_inline4
+    - !remove QuickHack.BlackwallHackBounce3_inline4
   completionEffects:
-    - !remove QuickHack.BlackwallHackBounce5_inline8
+    - !remove QuickHack.BlackwallHackBounce3_inline8
 
-QuickHack.CantoMk7_BlackwallHackBounce5:
+QuickHack.CantoMk7_BlackwallHackBounce3:
   startEffects:
-    - !remove QuickHack.BlackwallHackBounce5_inline4
+    - !remove QuickHack.BlackwallHackBounce3_inline4
   completionEffects:
-    - !remove QuickHack.BlackwallHackBounce5_inline8
-    - !remove QuickHack.CantoMk7_BlackwallHackBounce5_inline8
+    - !remove QuickHack.BlackwallHackBounce3_inline8
+    - !remove QuickHack.CantoMk7_BlackwallHackBounce3_inline8
 
 EquipmentGLP.SongsDeck_BlackwallDownlink:
   $base: EquipmentGLP.BlackwallProgramLvl4PlusPlus
